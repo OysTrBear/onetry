@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <title>点格棋</title>
+<!-- css START -->
+<style>
+    a {text-decoration:none;color:blue;}
+
+    textarea,input[type=button],#result,input[type=text],select {
+        font-size:1.3em;
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    }
+    
+    textarea,input[type=text],select {
+        border: 1px solid #ccc;
+        border-radius: 2px;
+        box-shadow: 0px 0px 2px #B6B6B6;
+    }
+
+    textarea,.weakresult,.result,input[type=text],select {background-color:rgba(252, 252, 252, 0.4);}
+    
+    input[type=button] {
+        -webkit-appearance:none;
+
+        background: #eaefea;
+        border: 1px solid #eaefea;
+        padding: 4px 11px;
+        color: #777;
+        box-shadow: 0px 0px 2px #B6B6B6;
+        border-radius: 1px;
+        text-shadow: 1px 1px 1px #3F9E3F;
+        cursor: pointer;
+    }
+
+    input[type=button]:hover,textarea:hover,input[type=text]:hover,select:hover { 
+        border: 1px solid rgb(87, 198, 232);
+        box-shadow: 0px 0px 3px rgb(87, 198, 232);
+    }
+
+    .main{padding: 5px;}
+
+    .weakresult {color: gray;opacity: 0.4;filter: alpha(opacity= 40);}
+    
+    input[type=button],input[type=text],select {margin:10px 10px 10px 0;}
+    
+    #background {position: fixed;top: 0;left: 0;z-index: -1;width: 100%;height: 100%;pointer-events: none;}
+    body,textarea,#result {margin:0;}
+    .left {width: 20%;height:100%;float:left;}
+    .middle {width: 60%;height:100%; margin: 0; padding: 0;float:left;}
+    .right {width: 20%;height:100%;float:left;}
+    .middletop {width: 100%; margin:0; margin-top: 4em; padding: 0;}
+
+    #gametip {
+        color: #aaa;
+        height: 3em;
+    }
+
+    /* 美化棋盘容器 */
+    .gametable {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        border: 2px solid rgba(255,255,255,0.8);
+        backdrop-filter: blur(10px);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .gametable::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(45deg, rgba(74,144,226,0.05) 0%, rgba(226,74,74,0.05) 100%);
+        pointer-events: none;
+    }
+
+    /* 游戏信息面板美化 */
+    #gameinfo {
+        background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.9) 100%);
+        border-radius: 12px;
+        padding: 15px;
+        margin: 15px 0;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        border: 1px solid rgba(255,255,255,0.6);
+        backdrop-filter: blur(5px);
+    }
+
+    #gameinfo > div {
+        padding: 8px 12px;
+        margin: 5px 0;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        border: 1px solid transparent;
+    }
+
+    #gameinfo > div:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    /* 新增玩家设置面板样式 */
+    .player-setup {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 249, 250, 0.95) 100%);
+        border: 2px solid rgba(255, 255, 255, 0.8);
+        border-radius: 16px;
+        padding: 25px;
+        margin: 20px 0;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+        backdrop-filter: blur(15px);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .player-setup::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(45deg, rgba(74,144,226,0.03) 0%, rgba(226,74,74,0.03) 100%);
+        pointer-events: none;
+    }
+
+    .player-setup h3 {
+        margin-top: 0;
+        color: #333;
+        text-align: center;
+        font-size: 1.4em;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        position: relative;
+        z-index: 1;
+    }
+
+    .player-row {
+        display: flex;
+        align-items: center;
+        margin: 18px 0;
+        gap: 12px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .player-row label {
+        min-width: 80px;
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+
+    .player-row input[type="text"] {
+        background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.9) 100%);
+        border: 2px solid rgba(255,255,255,0.8);
+        border-radius: 8px;
+        padding: 8px 12px;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(5px);
+    }
+
+    .player-row input[type="text"]:focus {
+        outline: none;
+        border-color: #4a90e2;
+        box-shadow: 0 0 15px rgba(74, 144, 226, 0.3);
+        transform: translateY(-1px);
+    }
+
+    .player-row select {
+        min-width: 120px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 2px solid rgba(255,255,255,0.8);
+        background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.9) 100%);
+        transition: all 0.3s ease;
+        backdrop-filter: blur(5px);
+        font-weight: 500;
+    }
+
+    .player-row select:hover {
+        border-color: #4a90e2;
+        box-shadow: 0 0 15px rgba(74, 144, 226, 0.3);
+        transform: translateY(-2px);
+    }
+
+    .player-row select:focus {
+        outline: none;
+        border-color: #4a90e2;
+        box-shadow: 0 0 20px rgba(74, 144, 226, 0.4);
+    }
+
+    .blue-player {
+        color: #4a90e2;
+        text-shadow: 0 1px 3px rgba(74, 144, 226, 0.3);
+        font-weight: 600;
+    }
+
+    .red-player {
+        color: #e24a4a;
+        text-shadow: 0 1px 3px rgba(226, 74, 74, 0.3);
+        font-weight: 600;
+    }
+
+    .turn-selection {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(248, 249, 250, 0.8) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 10px;
+        padding: 18px;
+        margin: 18px 0;
+        backdrop-filter: blur(5px);
+        position: relative;
+        z-index: 1;
+    }
+
+    .turn-selection h4 {
+        margin-top: 0;
+        color: #333;
+        font-size: 1.1em;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .turn-radio {
+        margin: 10px 0;
+    }
+
+    .turn-radio input[type=radio] {
+        margin-right: 10px;
+        transform: scale(1.2);
+    }
+
+    .turn-radio label {
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .turn-radio label:hover {
+        transform: translateX(3px);
+    }
+
+    .game-controls {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 249, 250, 0.9) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 12px;
+        padding: 18px;
+        margin: 18px 0;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 6px 25px rgba(0,0,0,0.08);
+    }
+
+    .control-row {
+        margin: 12px 0;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .board-size-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .board-size-controls input[type=text] {
+        width: 50px;
+        text-align: center;
+        background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.9) 100%);
+        border: 2px solid rgba(255,255,255,0.8);
+        border-radius: 6px;
+        padding: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .board-size-controls input[type=text]:focus {
+        outline: none;
+        border-color: #4a90e2;
+        box-shadow: 0 0 10px rgba(74, 144, 226, 0.3);
+    }
+
+    /* 按钮美化 */
+    input[type=button] {
+        -webkit-appearance:none;
+        background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+        border: none;
+        padding: 10px 16px;
+        color: white;
+        box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+        border-radius: 8px;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: 500;
+    }
+
+    input[type=button]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(74, 144, 226, 0.4);
+        background: linear-gradient(135deg, #5ba0f2 0%, #4a90e2 100%);
+    }
+
+    input[type=button]:active {
+        transform: translateY(0);
+        box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+    }
+
+
+/* copy from github-css https://github.com/sindresorhus/github-markdown-css  */
+.gametable table {
+    border-spacing: 0;
+    border-collapse: collapse;
+    position: relative;
+    z-index: 1;
+}
+
+.gametable table {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.gametable table {
+    display: block;
+    width: 100%;
+    overflow: auto;
+}
+
+.gametable table th {
+    font-weight: 600;
+}
+
+.gametable table th,
+.gametable table td {
+    padding: 6px 13px;
+    border: 1px solid #dfe2e5;
+}
+
+.gametable table tr {
+    background-color: #fff;
+    border-top: 1px solid #c6cbd1;
+}
+
+.gametable table tr:nth-child(2n) {
+    background-color: #f6f8fa;
+}
+
+/* copy end ---------------------------------------------  */
+.gametable table tr {
+    border: none;
+}
+
+.gametable table td {
+    border: none;
+    padding: 0;
+    margin: 0;
+    width: 20px;
+    height: 20px;
+    position: relative;
+}
+
+.gametable table tr {
+    /* background-color: #f6f8fa; */
+}
+
+/* 棋盘美化 - 边线区域 */
+.gametable table tr:nth-child(2n+1) td:nth-child(2n),
+.gametable table tr:nth-child(2n) td:nth-child(2n+1){
+    background: linear-gradient(135deg, rgba(248,249,250,0.8) 0%, rgba(233,236,239,0.8) 100%);
+    border: 1px solid rgba(222,226,230,0.5);
+    transition: all 0.2s ease;
+}
+
+/* 棋盘美化 - 格子区域 */
+.gametable table tr:nth-child(2n) td:nth-child(2n){
+    background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.9) 100%);
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(222,226,230,0.6);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+}
+
+/* 棋盘美化 - 格点 */
+.gametable table tr:nth-child(2n+1) td:nth-child(2n+1){
+    background: radial-gradient(circle, #6c757d 30%, #495057 100%);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    transition: all 0.2s ease;
+}
+
+/* 悬停效果 */
+.gametable table tr:nth-child(2n+1) td:nth-child(2n):hover,
+.gametable table tr:nth-child(2n) td:nth-child(2n+1):hover{
+    background: linear-gradient(135deg, rgba(255,235,59,0.3) 0%, rgba(255,193,7,0.3) 100%);
+    border-color: #ffc107;
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(255,193,7,0.3);
+}
+
+.gametable table tr:nth-child(2n) td:nth-child(2n):hover{
+    background: linear-gradient(135deg, rgba(255,255,224,0.8) 0%, rgba(255,255,240,0.8) 100%);
+    border-color: #ffc107;
+    transform: scale(1.02);
+    box-shadow: 0 4px 15px rgba(255,193,7,0.2);
+}
+
+.gametable table tr:nth-child(2n+1) td:nth-child(2n+1):hover{
+    background: radial-gradient(circle, #ffc107 30%, #ff9800 100%);
+    transform: scale(1.1);
+    box-shadow: 0 4px 15px rgba(255,193,7,0.4);
+}
+
+.gametable table td div{
+    padding: 0;
+    margin: 0;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+}
+
+/* 暂停状态 */
+.gametable.paused::after {
+    content: '⏸ 游戏已暂停';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2em;
+    color: #fff;
+    border-radius: 12px;
+    z-index: 10;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    pointer-events: none;
+}
+
+.gametable.paused table {
+    pointer-events: none;
+}
+
+.gametable table tr:nth-child(2n+1) td:nth-child(2n) div{
+    width: 48px;
+    height: 20px;
+}
+.gametable table tr:nth-child(2n) td:nth-child(2n+1) div{
+    width: 20px;
+    height: 48px;
+}
+.gametable table tr:nth-child(2n) td:nth-child(2n) div{
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+}
+</style></head><body><pre id="mobilecss" style="display: none;">
+    textarea,input[type=button],#result,input[type=text],select {font-size:3em}
+
+    .left {display: none;}
+    .middle {width: 100%;height:100%; margin: 0;}
+    .right {display: none;}
+
+    .middletop {display: none;}
+</pre>
+<!-- css END -->
+<script type="text/javascript">
+    isMobile=0;
+    if(navigator.userAgent.match(/(iPhone|iPod|Android|ios)/i)){
+        isMobile=1;
+    }
+    if(isMobile){
+        var cssNode=document.createElement("style");
+        cssNode.innerHTML=document.getElementById('mobilecss').innerText;
+        document.head.appendChild(cssNode);
+        //document.head.innerHTML+='<style>'+mobilecss.innerText+'</style>';
+    }
+</script>
+<canvas id="background"></canvas>
+<script>
+//美化背景
+(function(){
+    var background = document.getElementById('background');
+    var resize = function(){
+        var ratio = window.devicePixelRatio || 1;
+        var dc=background.getContext('2d');
+        
+        background.width = innerWidth*ratio;
+        background.height = innerHeight*ratio;
+        dc.scale(ratio, ratio);
+
+        var bsize=32+isMobile*32;
+        var fullWidth=~~((innerWidth-17)*ratio);
+        var fullHeight=~~(innerHeight*ratio);
+        
+        var fullX=~~(fullWidth/bsize)-1;
+        var fullY=~~(fullHeight/bsize)-1;
+
+        // 创建渐变背景
+        var gradient = dc.createLinearGradient(0, 0, innerWidth, innerHeight);
+        gradient.addColorStop(0, '#e3f2fd');
+        gradient.addColorStop(0.5, '#f3e5f5');
+        gradient.addColorStop(1, '#fff3e0');
+        dc.fillStyle = gradient;
+        dc.fillRect(0, 0, innerWidth, innerHeight);
+
+        // 添加几何图案
+        var colorA=["rgba(74,144,226,0.03)", "rgba(226,74,74,0.03)", "rgba(255,255,255,0.05)"];
+        var colorIndex = 0;
+        
+        for(ii=0;ii<=fullX+1;ii++){
+            colorIndex = ii % 3;
+            for(jj=0;jj<=fullY+1;jj++){
+                dc.fillStyle = colorA[colorIndex];
+                
+                // 随机添加一些亮点
+                if(Math.random()<0.02) {
+                    dc.fillStyle = 'rgba(74,144,226,0.08)';
+                }
+                if(Math.random()<0.02) {
+                    dc.fillStyle = 'rgba(226,74,74,0.08)';
+                }
+                
+                colorIndex = (colorIndex + 1) % 3;
+                dc.fillRect(ii*bsize, jj*bsize, bsize, bsize);
+                
+                // 添加小圆点装饰
+                if(Math.random()<0.01) {
+                    dc.beginPath();
+                    dc.arc(ii*bsize + bsize/2, jj*bsize + bsize/2, 2, 0, 2 * Math.PI);
+                    dc.fillStyle = 'rgba(74,144,226,0.1)';
+                    dc.fill();
+                }
+            }
+        }
+        
+        // 添加一些装饰性的圆圈
+        for(var k = 0; k < 8; k++) {
+            var x = Math.random() * innerWidth;
+            var y = Math.random() * innerHeight;
+            var radius = 20 + Math.random() * 40;
+            
+            dc.beginPath();
+            dc.arc(x, y, radius, 0, 2 * Math.PI);
+            dc.strokeStyle = k % 2 ? 'rgba(74,144,226,0.05)' : 'rgba(226,74,74,0.05)';
+            dc.lineWidth = 2;
+            dc.stroke();
+        }
+    };
+    resize();
+    window.onresize = resize;
+})();
+</script>
+<div class="left">&nbsp;</div><div class="middle"><div class="middletop">&nbsp;</div><div class="main">
+
+<!-- content START -->
+
+<!-- 玩家设置面板 -->
+<div class="player-setup">
+    <h3>🎮 玩家设置</h3>
+    <div class="player-row">
+        <label class="blue-player">🔵 蓝方:</label>
+        <input type="text" id="bluePlayerName" placeholder="输入蓝方名称" value="蓝方玩家">
+        <select id="bluePlayerType" style="margin-left: 10px;">
+            <option value="human">👤 真人玩家</option>
+            <option value="ai">🤖 智能AI</option>
+        </select>
+    </div>
+    <div class="player-row">
+        <label class="red-player">🔴 红方:</label>
+        <input type="text" id="redPlayerName" placeholder="输入红方名称" value="红方玩家">
+        <select id="redPlayerType" style="margin-left: 10px;">
+            <option value="human">👤 真人玩家</option>
+            <option value="ai" selected>🤖 智能AI</option>
+        </select>
+    </div>
+    
+    <div class="turn-selection">
+        <h4>⚡ 先手选择</h4>
+        <div class="turn-radio">
+            <input type="radio" id="blueFirst" name="firstPlayer" value="blue" checked>
+            <label for="blueFirst" class="blue-player">🔵 蓝方先手</label>
+        </div>
+        <div class="turn-radio">
+            <input type="radio" id="redFirst" name="firstPlayer" value="red">
+            <label for="redFirst" class="red-player">🔴 红方先手</label>
+        </div>
+    </div>
+    
+    <div style="text-align: center;">
+        <input type="button" value="🎲 开始游戏" onclick="startNewGame()" style="font-size: 1.4em; padding: 8px 20px;">
+    </div>
+</div>
+
+<div class="gametable">
+    <table>
+        <tbody id="gamemap">
+<tr><td>aaa</td><td>bbb</td><td>ccc</td></tr>
+<tr><td>aaa</td><td>bbb</td><td>ccc</td></tr>
+<tr><td>aaa</td><td>bbb</td><td>ccc</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div id="gameinfo">
+    <div>
+        <p><span id="player1Name">蓝方玩家</span> &nbsp; 得分: <span>0</span> &nbsp; <span>-</span></p>
+    </div>
+    <div>
+        <p><span id="player2Name">红方玩家</span> &nbsp; 得分: <span>0</span> &nbsp; <span></span></p>
+    </div>
+</div>
+
+<div id="gametip">
+    
+</div>
+
+<div class="game-controls">
+    <div class="control-row">
+        <input type="button" value="⏸️ 暂停" id='pauseButton' onclick="pauseGame()">
+        <input type="button" value="▶️ 继续" id='resumeButton' onclick="resumeGame()" style="display:none;">
+        <input type="button" value="↩️ 悔棋" id='laststepbutton' onclick="laststep()">
+        <input type="button" value="📝 导出棋谱" id='exportButton' onclick="exportGameRecord()">
+        <span style="margin-left: 20px;">棋盘大小: </span>
+        <div class="board-size-controls">
+            <input type="text" id="gx" value="5"> × <input type="text" id="gy" value="5">
+            <input type="button" value="✅ 应用" onclick="applyBoardSize()">
+        </div>
+    </div>
+</div>
+
+<!-- content END -->
+
+</div></div><div class="right">&nbsp;</div>
+
+<script>
+document.getElementsByClassName('middletop')[0].style.marginTop=~~(innerHeight/10)+'px';
+</script>
+<script src="./socket.io/socket.io.js"></script>
+<script src="./game.js"></script>
+<script src="./gamedata.js"></script>
+<script src="./player.js"></script>
+<script src="./treeSearch.js"></script>
+<script>
+////////////////// 全局变量 //////////////////
+var currentBluePlayerName = "蓝方玩家";
+var currentRedPlayerName = "红方玩家";
+var isBlueFirst = true;
+var bluePlayerType = "human";
+var redPlayerType = "ai";
+
+////////////////// 玩家类型映射 //////////////////
+function getPlayerClass(playerType) {
+    switch(playerType) {
+        case "human":
+            return LocalPlayer;
+        case "ai":
+            return OffensiveKeeperAI; // 使用中等AI
+        default:
+            return LocalPlayer;
+    }
+}
+
+////////////////// 玩家名称和先手设置 //////////////////
+function updatePlayerNames() {
+    currentBluePlayerName = document.getElementById('bluePlayerName').value || "蓝方玩家";
+    currentRedPlayerName = document.getElementById('redPlayerName').value || "红方玩家";
+    bluePlayerType = document.getElementById('bluePlayerType').value;
+    redPlayerType = document.getElementById('redPlayerType').value;
+    
+    // 更新游戏信息显示
+    var player1Name = document.getElementById('player1Name');
+    var player2Name = document.getElementById('player2Name');
+    
+    if (isBlueFirst) {
+        player1Name.textContent = currentBluePlayerName;
+        player2Name.textContent = currentRedPlayerName;
+        player1Name.style.color = "#4a90e2";
+        player2Name.style.color = "#e24a4a";
+    } else {
+        player1Name.textContent = currentRedPlayerName;
+        player2Name.textContent = currentBluePlayerName;
+        player1Name.style.color = "#e24a4a";
+        player2Name.style.color = "#4a90e2";
+    }
+}
+
+function updateFirstPlayer() {
+    var blueFirstRadio = document.getElementById('blueFirst');
+    isBlueFirst = blueFirstRadio.checked;
+    updatePlayerNames();
+}
+
+// 监听名称和类型输入变化
+document.getElementById('bluePlayerName').addEventListener('input', updatePlayerNames);
+document.getElementById('redPlayerName').addEventListener('input', updatePlayerNames);
+document.getElementById('bluePlayerType').addEventListener('change', updatePlayerNames);
+document.getElementById('redPlayerType').addEventListener('change', updatePlayerNames);
+document.getElementById('blueFirst').addEventListener('change', updateFirstPlayer);
+document.getElementById('redFirst').addEventListener('change', updateFirstPlayer);
+
+function startNewGame() {
+    updatePlayerNames();
+    updateFirstPlayer();
+
+    // 重置暂停按钮状态
+    document.getElementById('pauseButton').style.display = '';
+    document.getElementById('resumeButton').style.display = 'none';
+    document.querySelector('.gametable').classList.remove('paused');
+    
+    // 根据先手设置确定玩家1和玩家2的类型
+    var player1Type, player2Type;
+    if (isBlueFirst) {
+        player1Type = bluePlayerType;
+        player2Type = redPlayerType;
+    } else {
+        player1Type = redPlayerType;
+        player2Type = bluePlayerType;
+    }
+    
+    // 初始化游戏
+    var game = new Game();
+    gameview.init(game);
+    
+    // 创建玩家实例
+    var Player1Class = getPlayerClass(player1Type);
+    var Player2Class = getPlayerClass(player2Type);
+    
+    player1 = new Player1Class().init(game, gameview).bind(0);
+    player2 = new Player2Class().init(game, gameview).bind(1);
+    
+    game.firstStep();
+}
+
+function applyBoardSize() {
+    var newX = parseInt(document.getElementById('gx').value) || 5;
+    var newY = parseInt(document.getElementById('gy').value) || 5;
+    
+    // 限制棋盘大小范围
+    newX = Math.max(3, Math.min(10, newX));
+    newY = Math.max(3, Math.min(10, newY));
+    
+    document.getElementById('gx').value = newX;
+    document.getElementById('gy').value = newY;
+    
+    startNewGame();
+}
+
+////////////////// 棋谱导出功能 //////////////////
+
+// 将游戏坐标转换为标准棋谱坐标格式
+function convertToStandardCoordinate(x, y, playerId) {
+    var game = gameview.game;
+    
+    // 根据坐标类型判断
+    if ((x + y) % 2 === 0) {
+        // 格点坐标 - 不记录在棋谱中
+        return null;
+    } else {
+        // 边线坐标
+        var col, row, direction;
+        
+        if (x % 2 === 1 && y % 2 === 0) {
+            // 水平边线
+            col = String.fromCharCode(97 + Math.floor(x / 2)); // a, b, c... (小写)
+            row = Math.floor(y / 2) + 1;
+            direction = "h"; // 水平边线
+        } else if (x % 2 === 0 && y % 2 === 1) {
+            // 垂直边线  
+            col = String.fromCharCode(97 + Math.floor(x / 2)); // a, b, c... (小写)
+            row = Math.floor(y / 2) + 1;
+            direction = "v"; // 垂直边线
+        } else {
+            return null;
+        }
+        
+        // 确定玩家颜色前缀
+        var playerPrefix = "";
+        if (isBlueFirst) {
+            playerPrefix = playerId === 0 ? "b" : "r"; // 蓝方先手时，player0是蓝方，player1是红方
+        } else {
+            playerPrefix = playerId === 0 ? "r" : "b"; // 红方先手时，player0是红方，player1是蓝方
+        }
+        
+        // 返回格式: "r(a6,h)" 或 "b(b5,v)"
+        return playerPrefix + "(" + col + row + "," + direction + ")";
+    }
+}
+
+// 生成棋谱JSON数据
+function generateGameRecord() {
+    var game = gameview.game;
+    var currentDate = new Date();
+    var dateStr = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
+    
+    // 确定胜负结果和参赛队
+    var winner = "";
+    var teamA = "", teamB = "";
+    var scoreA = 0, scoreB = 0;
+    
+    if (isBlueFirst) {
+        teamA = currentBluePlayerName;  // A队是蓝方
+        teamB = currentRedPlayerName;   // B队是红方
+        scoreA = game.player[0] ? game.player[0].score : 0;  // 蓝方得分
+        scoreB = game.player[1] ? game.player[1].score : 0;  // 红方得分
+        
+        if (game.winnerId !== null && game.winnerId !== undefined) {
+            winner = game.winnerId === 0 ? teamA : teamB;
+        }
+    } else {
+        teamA = currentRedPlayerName;   // A队是红方
+        teamB = currentBluePlayerName;  // B队是蓝方
+        scoreA = game.player[0] ? game.player[0].score : 0;  // 红方得分
+        scoreB = game.player[1] ? game.player[1].score : 0;  // 蓝方得分
+        
+        if (game.winnerId !== null && game.winnerId !== undefined) {
+            winner = game.winnerId === 0 ? teamA : teamB;
+        }
+    }
+    
+    // 生成落子记录
+    var moves = [];
+    for (var i = 0; i < game.history.length; i++) {
+        var move = game.history[i];
+        var pieceNotation = convertToStandardCoordinate(move[0], move[1], move[2]);
+        if (pieceNotation) {
+            moves.push({
+                "piece": pieceNotation,
+                "annotation": "第" + (i + 1) + "手"
+            });
+        }
+    }
+    
+    // 构建完整的棋谱JSON
+    var gameRecord = {
+        "R": teamA,          // 红方队名
+        "B": teamB,          // 蓝方队名
+        "winner": winner,    // 获胜者
+        "RScore": scoreA,    // R队得分
+        "BScore": scoreB,    // B队得分
+        "Date": dateStr,     // 比赛日期
+        "Event": "点格棋对弈", // 比赛事件
+        "game": moves        // 落子记录
+    };
+    
+    return gameRecord;
+}
+
+// 导出棋谱文件
+function exportGameRecord() {
+    try {
+        var gameRecord = generateGameRecord();
+        var jsonString = JSON.stringify(gameRecord, null, 2);
+        
+        // 生成文件名
+        var winner = gameRecord.winner || "未完成";
+        var fileName = "DB_" + gameRecord.R + "vs" + gameRecord.B + "_" + winner + ".txt";
+        
+        // 创建下载链接
+        var blob = new Blob([jsonString], { type: 'text/plain;charset=utf-8' });
+        var url = window.URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.style.display = 'none';
+        
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        // 显示成功消息
+        alert('✅ 棋谱导出成功！\n文件名: ' + fileName + '\n\n格式预览:\n' + 
+              '红方: ' + gameRecord.R + ' (' + gameRecord.RScore + '分)\n' +
+              '蓝方: ' + gameRecord.B + ' (' + gameRecord.BScore + '分)\n' +
+              '获胜者: ' + (gameRecord.winner || '比赛未结束'));
+        
+    } catch (error) {
+        console.error('导出棋谱时出错:', error);
+        alert('❌ 导出棋谱失败，请检查游戏状态。');
+    }
+}
+
+////////////////// 暂停和继续 //////////////////
+function pauseGame(){
+    var game = gameview.game;
+    if(!game || game.paused || game.winnerId != null) return;
+    game.paused = true;
+    if(game._aiTimeoutId != null){
+        clearTimeout(game._aiTimeoutId);
+        game._aiTimeoutId = null;
+    }
+    game.lock = 1;
+    document.getElementById('pauseButton').style.display = 'none';
+    document.getElementById('resumeButton').style.display = '';
+    document.querySelector('.gametable').classList.add('paused');
+}
+
+function resumeGame(){
+    var game = gameview.game;
+    if(!game || !game.paused) return;
+    game.paused = false;
+    document.getElementById('resumeButton').style.display = 'none';
+    document.getElementById('pauseButton').style.display = '';
+    document.querySelector('.gametable').classList.remove('paused');
+    var player = game.player[game.playerId];
+    if(player.pointer){
+        player.changeTurn();
+    } else {
+        game.lock = 0;
+    }
+}
+
+////////////////// resetgame 函数保持兼容性 //////////////////
+function resetgame(_first2){
+    // 这个函数保留用于兼容性，但现在主要使用 startNewGame
+    startNewGame();
+}
+
+// 初始化游戏，默认5x5棋盘
+updatePlayerNames();
+startNewGame();
+
+////////////////// laststep //////////////////
+laststep=function(){
+    gameview.game=new ReplayController().init(gameview.game,gameview).replay('last',0,function(newgame,gameview){
+        newgame.lock=0
+        
+        // 根据当前设置重新创建玩家
+        var player1Type, player2Type;
+        if (isBlueFirst) {
+            player1Type = bluePlayerType;
+            player2Type = redPlayerType;
+        } else {
+            player1Type = redPlayerType;
+            player2Type = bluePlayerType;
+        }
+        
+        var Player1Class = getPlayerClass(player1Type);
+        var Player2Class = getPlayerClass(player2Type);
+        
+        player1 = new Player1Class().init(newgame, gameview).bind(0);
+        player2 = new Player2Class().init(newgame, gameview).bind(1);
+        newgame.firstStep();
+    }).firstStep()
+}
+</script>
+</body>
+</html>
